@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.cache
+*.sqlite3
+*.db
+*.part
+*.ytdl
+*.tmp
+.pytest_cache/
+run.sh

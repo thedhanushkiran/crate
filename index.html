@@ -1,0 +1,1251 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#17130f">
+  <title>crate/ — personal music press</title>
+  <style>
+    :root {
+      --bg: #17130f;
+      --bg-deep: #0f0d0b;
+      --panel: #211b16;
+      --panel-2: #2a231b;
+      --ivory: #efe5d2;
+      --ink: #cfc2ad;
+      --muted: #948a7c;
+      --line: #44382d;
+      --amber: #d9914f;
+      --amber-light: #efb77d;
+      --red: #e27b63;
+      --green: #9bbb86;
+      --paper: #e7dcc8;
+      --paper-ink: #271e16;
+      --label: #b7a58a;
+      --serif: Georgia, "Times New Roman", serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 28px clamp(18px, 4.6vw, 72px) 64px;
+      background:
+        radial-gradient(ellipse at 82% 2%, #392b1e 0, transparent 34%),
+        radial-gradient(ellipse at 15% 52%, #271e16 0, transparent 38%),
+        var(--bg);
+      color: var(--ink);
+      font: 13px/1.55 var(--mono);
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      pointer-events: none;
+      opacity: .07;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");
+    }
+
+    button, input, select {
+      font: inherit;
+      color: inherit;
+    }
+    button {
+      cursor: pointer;
+      border: 1px solid #665848;
+      border-radius: 3px;
+      padding: 9px 13px;
+      background: transparent;
+      transition: transform .18s ease, border-color .18s ease, color .18s ease, background .18s ease;
+    }
+    button:hover:not(:disabled) {
+      transform: translateY(-1px);
+      border-color: var(--ivory);
+      color: var(--ivory);
+    }
+    button:focus-visible,
+    input:focus-visible,
+    select:focus-visible {
+      outline: 2px solid var(--amber);
+      outline-offset: 3px;
+    }
+    button:disabled {
+      opacity: .38;
+      cursor: not-allowed;
+    }
+    .hot {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #21160e;
+      font-weight: 700;
+    }
+    .hot:hover:not(:disabled) {
+      background: var(--amber-light);
+      border-color: var(--amber-light);
+      color: #21160e;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin: 10px 0 34px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      color: var(--ivory);
+      font: italic 800 clamp(68px, 11vw, 138px)/.76 var(--serif);
+      letter-spacing: -.075em;
+    }
+    .brand h1 span { color: var(--amber); }
+    .tag {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 5px 10px;
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .chip.ok { color: var(--green); border-color: #4d6144; }
+    .chip.bad { color: var(--red); border-color: #70483d; }
+
+    .ticket {
+      position: relative;
+      display: grid;
+      grid-template-columns: auto minmax(200px, 1fr) minmax(150px, .45fr) auto;
+      gap: 14px;
+      align-items: center;
+      padding: 21px 28px;
+      background:
+        repeating-linear-gradient(0deg, rgba(74,56,39,.05) 0 1px, transparent 1px 3px),
+        var(--paper);
+      color: var(--paper-ink);
+      box-shadow: 0 16px 34px #0008;
+      clip-path: polygon(0 0, 100% 0, 100% 42%, calc(100% - 9px) 50%, 100% 58%, 100% 100%, 0 100%, 0 58%, 9px 50%, 0 42%);
+    }
+    .ticket::after {
+      content: "";
+      position: absolute;
+      inset: 7px;
+      border: 1px dashed #8d7c65;
+      pointer-events: none;
+    }
+    .ticket > * {
+      position: relative;
+      z-index: 1;
+    }
+    .ticket b {
+      font-size: 10px;
+      letter-spacing: .19em;
+      white-space: nowrap;
+    }
+    .ticket input {
+      min-width: 0;
+      border: 0;
+      border-bottom: 1px dashed #76654e;
+      border-radius: 0;
+      padding: 9px 3px;
+      background: transparent;
+      color: var(--paper-ink);
+      outline: 0;
+    }
+    .ticket input:focus {
+      border-bottom-style: solid;
+    }
+    .ticket input::placeholder {
+      color: #756756;
+    }
+    .ticket #det {
+      position: absolute;
+      right: 27%;
+      top: 2px;
+      color: #6c5d4d;
+      font-size: 9px;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+    }
+    .ticket button {
+      background: #211a14;
+      border-color: #211a14;
+      color: var(--ivory);
+      white-space: nowrap;
+    }
+    .ticket button:hover:not(:disabled) {
+      background: var(--amber);
+      border-color: var(--amber);
+      color: #21160e;
+    }
+    #message {
+      min-height: 27px;
+      padding: 8px 3px 0;
+      color: var(--red);
+      white-space: pre-wrap;
+    }
+
+    .toolbar {
+      display: grid;
+      grid-template-columns: minmax(180px, 1fr) auto auto;
+      gap: 10px;
+      align-items: center;
+      margin: 30px 0 18px;
+      padding-bottom: 13px;
+      border-bottom: 1px solid var(--line);
+    }
+    .toolbar input,
+    .toolbar select {
+      min-height: 38px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      padding: 8px 10px;
+      background: #18140f;
+      color: var(--ink);
+    }
+    .toolbar select { cursor: pointer; }
+    .section-kicker {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin: 30px 0 20px;
+    }
+    .eyebrow {
+      color: var(--muted);
+      font-size: 10px;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+    .count {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .08em;
+    }
+
+    #crate {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 36px clamp(22px, 3vw, 34px);
+      min-height: 140px;
+    }
+    .record {
+      min-width: 0;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      text-align: center;
+      color: var(--ink);
+    }
+    .record:hover:not(:disabled) {
+      transform: none;
+      border: 0;
+      color: var(--ink);
+    }
+    .record .disc {
+      width: 100%;
+      transition: transform .38s cubic-bezier(.2,.8,.2,1), filter .25s ease;
+    }
+    .record:hover .disc {
+      transform: translateY(-9px) rotate(-7deg);
+      filter: drop-shadow(0 15px 13px #0009);
+    }
+    .record.selected .disc {
+      outline: 2px solid var(--amber);
+      outline-offset: 5px;
+    }
+    .record.selected .cap { color: var(--ivory); }
+    .record .cap {
+      display: block;
+      margin-top: 14px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: var(--ink);
+      font-size: 11px;
+    }
+    .record .subcap {
+      display: block;
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    .record .state {
+      display: block;
+      min-height: 15px;
+      margin-top: 2px;
+      color: var(--amber);
+      font-size: 8px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+
+    .disc {
+      position: relative;
+      display: block;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 50%, #2d2822 0 9%, transparent 9.3%),
+        repeating-radial-gradient(circle at 50% 50%, #090807 0 1px, #29231d 1.5px 2.7px, #11100e 3px 4px),
+        #11100e;
+      box-shadow: 0 13px 25px #0009, inset 0 0 0 1px #ffffff1c;
+    }
+    .disc::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(from 18deg, transparent 0 17%, #ffffff24 22%, transparent 29% 53%, #ffffff18 62%, transparent 70%);
+      mix-blend-mode: screen;
+    }
+    .disc::after {
+      content: "";
+      position: absolute;
+      inset: 4%;
+      border: 1px solid #ffffff0c;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px #0008;
+    }
+    .disc.spin { animation: spin 2.2s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .label {
+      position: absolute;
+      z-index: 2;
+      inset: 31%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      padding: 5%;
+      overflow: hidden;
+      background: var(--label, #b7a58a);
+      color: #19130e;
+      text-align: center;
+      box-shadow: inset 0 0 0 1px #0003, inset 0 0 0 4px #ffffff20;
+    }
+    .label::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 58%;
+      width: 8%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: #17120e;
+      transform: translate(-50%, -50%);
+    }
+    .label b {
+      font-size: clamp(6px, .8vw, 9px);
+      letter-spacing: .13em;
+    }
+    .label i {
+      max-width: 92%;
+      margin-top: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font: italic 600 clamp(7px, 1vw, 11px) var(--serif);
+    }
+
+    #empty {
+      margin: 35px 0;
+      padding: 45px 20px;
+      border: 1px dashed var(--line);
+      color: var(--muted);
+      text-align: center;
+      font: italic 20px var(--serif);
+    }
+
+    #deck {
+      margin-top: 58px;
+      padding-top: 30px;
+      border-top: 1px solid var(--line);
+    }
+    .deck-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 18px;
+      margin-bottom: 19px;
+    }
+    .deck-wrap {
+      display: grid;
+      grid-template-columns: minmax(320px, 520px) minmax(300px, 1fr);
+      gap: clamp(24px, 4vw, 56px);
+      align-items: start;
+    }
+    .stage {
+      position: relative;
+      aspect-ratio: 1.42;
+      overflow: hidden;
+      border: 1px solid #4b3d2f;
+      border-radius: 7px;
+      background:
+        radial-gradient(ellipse at 38% 48%, #3a2f24, #1c1713 70%);
+      box-shadow: 0 22px 45px #0007;
+    }
+    .stage[data-state="failed"] { border-color: #7a493c; }
+    .stage[data-state="completed"] { border-color: #4d6144; }
+    .disc.big {
+      position: absolute;
+      left: 3%;
+      top: 50%;
+      width: min(67%, 340px);
+      transform: translateY(-50%);
+    }
+    .disc.big.spin { animation: spin 2.2s linear infinite; }
+    .big .label b { font-size: clamp(9px, 1.2vw, 14px); }
+    .big .label i { font-size: clamp(10px, 1.5vw, 17px); }
+    .platter {
+      position: absolute;
+      right: 8%;
+      top: 14%;
+      width: 12%;
+      aspect-ratio: 1;
+      border-radius: 50%;
+      background: radial-gradient(circle, #534739 0 12%, #211b15 13% 50%, #766650 51% 56%, #29221b 57%);
+      box-shadow: 0 5px 15px #0008;
+    }
+    .arm {
+      position: absolute;
+      right: 7%;
+      top: 25%;
+      width: 48%;
+      height: 6px;
+      border-radius: 5px;
+      background: linear-gradient(#d9ceb9, #817560);
+      transform-origin: 100% 50%;
+      transform: rotate(var(--angle, 18deg));
+      transition: transform 1.15s cubic-bezier(.2,.76,.2,1);
+      box-shadow: 0 2px 4px #0008;
+    }
+    .arm::before {
+      content: "";
+      position: absolute;
+      left: -7px;
+      top: -4px;
+      width: 18px;
+      height: 15px;
+      border-radius: 3px;
+      background: var(--amber);
+      box-shadow: 0 1px 3px #0008;
+    }
+    .arm::after {
+      content: "";
+      position: absolute;
+      right: -3px;
+      top: -5px;
+      width: 17px;
+      height: 17px;
+      border: 2px solid #8d7c65;
+      border-radius: 50%;
+      background: radial-gradient(circle, #b9a98e 0 25%, #5a4a38 28% 100%);
+    }
+
+    .info h2 {
+      margin: 0 0 8px;
+      overflow-wrap: anywhere;
+      color: var(--ivory);
+      font: italic 700 clamp(29px, 3vw, 43px)/1.05 var(--serif);
+    }
+    .info .original {
+      display: block;
+      overflow-wrap: anywhere;
+      color: var(--muted);
+      font-size: 10px;
+      text-decoration: none;
+    }
+    .info .original:hover { color: var(--ivory); }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin: 18px 0;
+    }
+    .meta-grid span {
+      display: block;
+      padding: 8px 9px;
+      border-left: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 8px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    .meta-grid strong {
+      display: block;
+      margin-top: 3px;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 400;
+      letter-spacing: 0;
+      text-transform: none;
+    }
+    .operation {
+      min-height: 46px;
+      margin: 14px 0 8px;
+      color: var(--amber);
+      white-space: pre-wrap;
+    }
+    .operation.error { color: var(--red); }
+    .operation.completed { color: var(--green); }
+    .last-status {
+      min-height: 18px;
+      color: var(--muted);
+      font-size: 9px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+    }
+    .progress {
+      height: 3px;
+      margin: 10px 0 17px;
+      overflow: hidden;
+      background: #3a3027;
+    }
+    .progress span {
+      display: block;
+      width: 0;
+      height: 100%;
+      background: var(--amber);
+      transition: width .3s ease;
+    }
+    .actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .actions button {
+      font-size: 10px;
+      letter-spacing: .04em;
+    }
+    .actions .danger:hover:not(:disabled) {
+      border-color: var(--red);
+      color: var(--red);
+    }
+    .track-head {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 28px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+    #tracks {
+      max-height: 320px;
+      margin: 0;
+      padding: 0;
+      overflow: auto;
+      list-style: none;
+      scrollbar-color: #665848 #1b1612;
+    }
+    #tracks li {
+      display: grid;
+      grid-template-columns: 28px minmax(0, 1fr) 50px 12px;
+      gap: 8px;
+      align-items: center;
+      padding: 9px 3px;
+      border-bottom: 1px dashed #352d25;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    #tracks li.done { color: var(--ink); }
+    #tracks .num { color: #66594c; }
+    #tracks .track-name {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #tracks .duration {
+      color: #736858;
+      text-align: right;
+    }
+    #tracks .dot {
+      width: 8px;
+      height: 8px;
+      border: 1px solid #756958;
+      border-radius: 50%;
+    }
+    #tracks li.done .dot {
+      background: var(--amber);
+      border-color: var(--amber);
+      box-shadow: 0 0 0 2px #d9914f22;
+    }
+
+    dialog {
+      width: min(420px, calc(100vw - 32px));
+      border: 1px solid var(--line);
+      border-radius: 4px;
+      padding: 0;
+      background: #211b16;
+      color: var(--ink);
+      box-shadow: 0 24px 65px #000b;
+    }
+    dialog::backdrop {
+      background: #080604cc;
+      backdrop-filter: blur(2px);
+    }
+    .dialog-inner {
+      padding: 22px;
+    }
+    .dialog-inner h2 {
+      margin: 0 0 12px;
+      color: var(--ivory);
+      font: italic 700 28px var(--serif);
+    }
+    .dialog-inner p { color: var(--muted); }
+    .dialog-inner input {
+      width: 100%;
+      margin: 8px 0 18px;
+      border: 1px solid var(--line);
+      padding: 10px;
+      background: #18140f;
+      color: var(--ivory);
+    }
+    .dialog-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+
+    #toast {
+      position: fixed;
+      right: 22px;
+      bottom: 22px;
+      z-index: 60;
+      max-width: min(370px, calc(100vw - 44px));
+      padding: 11px 14px;
+      border: 1px solid var(--line);
+      background: #211b16;
+      color: var(--ivory);
+      box-shadow: 0 12px 28px #0008;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity .22s ease, transform .22s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 58px;
+      padding-top: 15px;
+      border-top: 1px solid var(--line);
+      color: #6f6558;
+      font-size: 9px;
+    }
+
+    @media (max-width: 860px) {
+      .ticket {
+        grid-template-columns: auto 1fr;
+      }
+      .ticket #label { grid-column: 1 / -1; }
+      .ticket button { grid-column: 1 / -1; }
+      .ticket #det { right: 28px; top: 2px; }
+      .deck-wrap { grid-template-columns: 1fr; }
+      .stage { max-width: 560px; }
+    }
+    @media (max-width: 620px) {
+      body { padding: 18px 14px 45px; }
+      header { margin-bottom: 25px; }
+      .brand h1 { font-size: clamp(62px, 21vw, 94px); }
+      .top-actions { width: 100%; justify-content: flex-start; }
+      .ticket {
+        grid-template-columns: 1fr;
+        padding: 19px 20px;
+      }
+      .ticket #label,
+      .ticket button { grid-column: auto; }
+      .ticket #det { display: none; }
+      .toolbar {
+        grid-template-columns: 1fr 1fr;
+      }
+      .toolbar input { grid-column: 1 / -1; }
+      #crate {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 30px 18px;
+      }
+      .meta-grid { grid-template-columns: 1fr 1fr; }
+      .deck-head { align-items: flex-start; flex-direction: column; }
+      .stage { aspect-ratio: 1.24; }
+      .disc.big { width: 70%; }
+      #tracks li {
+        grid-template-columns: 25px minmax(0, 1fr) 42px 10px;
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>crate<span>/</span></h1>
+      <p class="tag">a little record shop for your own hard drive.</p>
+    </div>
+    <div class="top-actions">
+      <span class="chip" id="spotify">Spotify · checking</span>
+      <span class="chip" id="connection">Local server · checking</span>
+      <button id="open" type="button">open music folder ↗</button>
+    </div>
+  </header>
+
+  <main>
+    <form class="ticket" id="add" autocomplete="off">
+      <b>ADMIT ONE</b>
+      <input id="url" type="url" placeholder="paste a Spotify / YouTube / SoundCloud / Bandcamp link" required aria-label="Music link">
+      <input id="label" placeholder="record name (optional)" maxlength="100" aria-label="Collection name">
+      <span id="det" hidden></span>
+      <button id="addButton" type="submit">drop in crate ↗</button>
+    </form>
+    <div id="message" role="status" aria-live="polite"></div>
+
+    <div class="toolbar" aria-label="Collection controls">
+      <input id="search" type="search" placeholder="search the crate…" aria-label="Search collections">
+      <select id="platformFilter" aria-label="Filter by platform">
+        <option value="">all platforms</option>
+        <option value="spotify">Spotify</option>
+        <option value="youtube">YouTube</option>
+        <option value="ytmusic">YouTube Music</option>
+        <option value="soundcloud">SoundCloud</option>
+        <option value="bandcamp">Bandcamp</option>
+      </select>
+      <select id="sort" aria-label="Sort collections">
+        <option value="recent">recently added</option>
+        <option value="alpha">alphabetical</option>
+      </select>
+    </div>
+
+    <div class="section-kicker">
+      <span class="eyebrow">01 / the crate</span>
+      <span class="count" id="count">0 RECORDS</span>
+    </div>
+    <div id="crate"></div>
+    <p id="empty" hidden>Nothing in the crate yet. Find a record worth keeping.</p>
+
+    <section id="deck" hidden aria-labelledby="deckTitle">
+      <div class="deck-head">
+        <span class="eyebrow">02 / the listening desk</span>
+        <span class="count">PERSONAL PRESS · NO CLOUD LIBRARY</span>
+      </div>
+      <div class="deck-wrap">
+        <div class="stage" id="stage" data-state="idle">
+          <div class="disc big" id="big">
+            <div class="label"><b></b><i></i></div>
+          </div>
+          <div class="platter"></div>
+          <div class="arm" id="arm"></div>
+        </div>
+        <div class="info">
+          <h2 id="deckTitle"></h2>
+          <a class="original" id="link" target="_blank" rel="noopener noreferrer"></a>
+          <div class="meta-grid">
+            <span>Platform<strong id="platform">—</strong></span>
+            <span>Tracks<strong id="trackSummary">—</strong></span>
+            <span>Pressed<strong id="downloadSummary">—</strong></span>
+          </div>
+          <div class="operation" id="status" role="status" aria-live="polite">Choose a record.</div>
+          <div class="last-status" id="lastStatus"></div>
+          <div class="progress" aria-hidden="true"><span id="bar"></span></div>
+          <div class="actions">
+            <button id="read" type="button">read tracks</button>
+            <button id="press" class="hot" type="button">press to disk</button>
+            <button id="cancel" type="button" disabled>cancel</button>
+            <button id="rename" type="button">rename</button>
+            <button id="remove" class="danger" type="button">remove</button>
+          </div>
+          <div class="track-head">
+            <span>side A · track list</span>
+            <span id="trackcount">—</span>
+          </div>
+          <ol id="tracks"></ol>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="renameDialog">
+    <form class="dialog-inner" id="renameForm">
+      <h2>Rename this sleeve</h2>
+      <p>Use a name that is easy to find on disk.</p>
+      <input id="renameInput" maxlength="100" required aria-label="New collection name">
+      <div class="dialog-actions">
+        <button type="button" data-close="renameDialog">keep this name</button>
+        <button class="hot" type="submit">rename record</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="removeDialog">
+    <div class="dialog-inner">
+      <h2>Remove this sleeve?</h2>
+      <p>The collection and track list will leave crate/. MP3 files already pressed to disk will remain.</p>
+      <div class="dialog-actions">
+        <button type="button" data-close="removeDialog">keep it</button>
+        <button id="confirmRemove" class="danger" type="button">remove sleeve</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer>
+    <span>CRATE/ · LOCAL BY DESIGN</span>
+    <span>Only download audio you own or are authorised to save.</span>
+  </footer>
+
+  <script>
+    const $ = (selector) => document.querySelector(selector);
+    const PLAT = {
+      spotify: { name: "SPOTIFY", color: "#55c879" },
+      youtube: { name: "YOUTUBE", color: "#ee554c" },
+      ytmusic: { name: "YT MUSIC", color: "#f07856" },
+      soundcloud: { name: "SOUNDCLOUD", color: "#f39a45" },
+      bandcamp: { name: "BANDCAMP", color: "#65aebe" }
+    };
+    const HOSTS = [
+      ["open.spotify.com", "spotify"],
+      ["music.youtube.com", "ytmusic"],
+      ["youtube.com", "youtube"],
+      ["youtu.be", "youtube"],
+      ["soundcloud.com", "soundcloud"],
+      ["bandcamp.com", "bandcamp"]
+    ];
+    let links = [];
+    let selected = null;
+    let tracks = [];
+    let lastTrackSig = "";
+    let pollTimer = null;
+    let toastTimer = null;
+
+    function detect(url) {
+      try {
+        const parsed = new URL(url);
+        if (!["http:", "https:"].includes(parsed.protocol)) return "";
+        const host = parsed.hostname.toLowerCase();
+        for (const [domain, platform] of HOSTS) {
+          if (host === domain || host.endsWith("." + domain)) return platform;
+        }
+      } catch {}
+      return "";
+    }
+
+    async function api(path, method = "GET", body) {
+      const options = {
+        method,
+        headers: { "Content-Type": "application/json" }
+      };
+      if (body !== undefined) options.body = JSON.stringify(body);
+      let response;
+      try {
+        response = await fetch("/api" + path, options);
+      } catch {
+        throw new Error("The local server is disconnected.");
+      }
+      let data = {};
+      try {
+        data = await response.json();
+      } catch {}
+      if (!response.ok) {
+        throw new Error(data.detail || response.statusText || "Request failed.");
+      }
+      return data;
+    }
+
+    function setConnection(online) {
+      const chip = $("#connection");
+      chip.textContent = online ? "Local server · online" : "Local server · offline";
+      chip.classList.toggle("ok", online);
+      chip.classList.toggle("bad", !online);
+    }
+
+    function message(text = "", error = false) {
+      $("#message").textContent = text;
+      $("#message").style.color = error ? "var(--red)" : "";
+    }
+
+    function toast(text) {
+      const el = $("#toast");
+      el.textContent = text;
+      el.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
+    }
+
+    function busy(link) {
+      return ["syncing", "downloading"].includes(link.job?.state);
+    }
+
+    function formatDuration(seconds) {
+      const value = Math.max(0, Number(seconds) || 0);
+      const minutes = Math.floor(value / 60);
+      const remainder = String(value % 60).padStart(2, "0");
+      return `${minutes}:${remainder}`;
+    }
+
+    function filteredLinks() {
+      const query = $("#search").value.trim().toLowerCase();
+      const platform = $("#platformFilter").value;
+      const sort = $("#sort").value;
+      const result = links.filter((link) => {
+        const matchesSearch = !query ||
+          link.label.toLowerCase().includes(query) ||
+          link.url.toLowerCase().includes(query);
+        return matchesSearch && (!platform || link.platform === platform);
+      });
+      result.sort((a, b) => {
+        if (sort === "alpha") return a.label.localeCompare(b.label);
+        return new Date(b.created_at) - new Date(a.created_at) || b.id - a.id;
+      });
+      return result;
+    }
+
+    function renderCrate() {
+      const grid = $("#crate");
+      grid.innerHTML = "";
+      const visible = filteredLinks();
+      visible.forEach((link) => {
+        const platform = PLAT[link.platform] || { name: "LINK", color: "#b7a58a" };
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "record" + (link.id === selected ? " selected" : "");
+        button.setAttribute("aria-pressed", link.id === selected ? "true" : "false");
+        button.setAttribute("aria-label", `Select ${link.label}`);
+        button.innerHTML =
+          '<span class="disc"><span class="label"><b></b><i></i></span></span>' +
+          '<span class="cap"></span><span class="subcap"></span><span class="state"></span>';
+        button.querySelector(".label").style.setProperty("--label", platform.color);
+        button.querySelector(".label b").textContent = platform.name;
+        button.querySelector(".label i").textContent = link.label;
+        button.querySelector(".cap").textContent = link.label;
+        button.querySelector(".subcap").textContent =
+          link.total ? `${link.downloaded}/${link.total} pressed` : "not read yet";
+        button.querySelector(".state").textContent =
+          link.job?.state === "syncing" ? "reading" :
+          link.job?.state === "downloading" ? "pressing" :
+          link.job?.state === "failed" ? "needs attention" :
+          link.job?.state === "completed" ? "complete" : "";
+        button.querySelector(".disc").classList.toggle("spin", busy(link));
+        button.onclick = () => select(link.id);
+        grid.appendChild(button);
+      });
+      $("#count").textContent = `${visible.length} RECORD${visible.length === 1 ? "" : "S"}`;
+      const empty = $("#empty");
+      empty.hidden = visible.length !== 0;
+      empty.textContent = links.length ?
+        "No records match these crate controls." :
+        "Nothing in the crate yet. Find a record worth keeping.";
+    }
+
+    function renderTracks() {
+      const list = $("#tracks");
+      list.innerHTML = "";
+      tracks.forEach((track, index) => {
+        const li = document.createElement("li");
+        li.className = track.downloaded ? "done" : "";
+        const num = document.createElement("span");
+        num.className = "num";
+        num.textContent = String(track.position || index + 1).padStart(2, "0");
+        const name = document.createElement("span");
+        name.className = "track-name";
+        name.textContent = track.artist ? `${track.artist} — ${track.title}` : track.title;
+        const duration = document.createElement("span");
+        duration.className = "duration";
+        duration.textContent = formatDuration(track.duration);
+        const dot = document.createElement("span");
+        dot.className = "dot";
+        dot.setAttribute("aria-label", track.downloaded ? "Pressed to disk" : "Not pressed");
+        li.append(num, name, duration, dot);
+        list.appendChild(li);
+      });
+      $("#trackcount").textContent =
+        `${tracks.length} TRACK${tracks.length === 1 ? "" : "S"}`;
+    }
+
+    function renderDeck() {
+      const link = links.find((item) => item.id === selected);
+      if (!link) {
+        $("#deck").hidden = true;
+        return;
+      }
+      $("#deck").hidden = false;
+      const platform = PLAT[link.platform] || { name: "LINK", color: "#b7a58a" };
+      const job = link.job || {};
+      $("#deckTitle").textContent = link.label;
+      $("#link").textContent = link.url;
+      $("#link").href = link.url;
+      $("#platform").textContent = platform.name;
+      $("#trackSummary").textContent = String(link.total || 0);
+      $("#downloadSummary").textContent =
+        `${link.downloaded || 0}/${link.total || 0}`;
+      const big = $("#big");
+      big.querySelector(".label").style.setProperty("--label", platform.color);
+      big.querySelector(".label b").textContent = platform.name;
+      big.querySelector(".label i").textContent = link.label;
+      big.classList.toggle("spin", busy(link));
+
+      const total = job.total || link.total || 0;
+      const done = job.done || 0;
+      const pct = total ? Math.min(100, Math.max(0, done / total * 100)) : 0;
+      let status = "";
+      let statusClass = "";
+      if (job.state === "syncing") {
+        status = "Reading the grooves…";
+      } else if (job.state === "downloading") {
+        status = `Pressing ${done} of ${total} · ${job.current || "Preparing next track"}`;
+      } else if (job.state === "failed") {
+        status = job.error || "Something went wrong.";
+        statusClass = "error";
+      } else if (job.state === "cancelled") {
+        status = "Operation cancelled.";
+        statusClass = "error";
+      } else if (job.state === "completed") {
+        status = `${link.downloaded || 0} of ${link.total || 0} tracks safely on disk.`;
+        statusClass = "completed";
+      } else if (!link.total) {
+        status = "This sleeve is unread. Read its track list first.";
+      } else {
+        status = `${link.downloaded || 0} of ${link.total || 0} tracks safely on disk.`;
+      }
+      $("#status").textContent = status;
+      $("#status").className = "operation " + statusClass;
+      $("#lastStatus").textContent =
+        job.state === "idle" ? "Last operation · idle" :
+        `Last operation · ${job.state}${job.completion_time ? " · " + job.completion_time.slice(0, 16).replace("T", " ") : ""}`;
+      $("#bar").style.width = pct + "%";
+      const stage = $("#stage");
+      stage.dataset.state = job.state || "idle";
+      let angle = 18;
+      if (job.state === "syncing") angle = -34;
+      if (job.state === "downloading") angle = -34 + 24 * (pct / 100);
+      if (job.state === "completed") angle = -10;
+      if (job.state === "failed" || job.state === "cancelled") angle = 18;
+      $("#arm").style.setProperty("--angle", angle + "deg");
+
+      const isBusy = busy(link);
+      $("#read").disabled = isBusy;
+      $("#press").disabled =
+        isBusy || !link.total || link.downloaded >= link.total;
+      $("#cancel").disabled = !isBusy;
+      $("#rename").disabled = isBusy;
+      $("#remove").disabled = isBusy;
+    }
+
+    async function refresh(forceTracks = false, silent = false) {
+      try {
+        links = await api("/links");
+        setConnection(true);
+        if (selected && !links.some((link) => link.id === selected)) {
+          selected = null;
+          localStorage.removeItem("crate-selected");
+        }
+        renderCrate();
+        renderDeck();
+        const link = links.find((item) => item.id === selected);
+        if (link) {
+          const signature = [
+            link.id,
+            link.total,
+            link.downloaded,
+            link.job?.state,
+            link.job?.updated_at
+          ].join(":");
+          if (forceTracks || signature !== lastTrackSig) {
+            lastTrackSig = signature;
+            tracks = await api(`/links/${selected}/tracks`);
+            renderTracks();
+          }
+        } else {
+          tracks = [];
+          renderTracks();
+        }
+        return true;
+      } catch (error) {
+        setConnection(false);
+        if (!silent) message(error.message, true);
+        return false;
+      }
+    }
+
+    async function select(id) {
+      selected = id;
+      localStorage.setItem("crate-selected", String(id));
+      lastTrackSig = "";
+      tracks = [];
+      renderCrate();
+      renderTracks();
+      await refresh(true);
+      $("#deck").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    async function start(action) {
+      if (!selected) return;
+      message("");
+      try {
+        await api(`/links/${selected}/${action}`, "POST");
+        await refresh(true);
+        toast(action === "cancel" ? "Operation cancelled." : "Operation started.");
+      } catch (error) {
+        message(error.message, true);
+      }
+    }
+
+    $("#add").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      message("");
+      const button = $("#addButton");
+      button.disabled = true;
+      try {
+        const result = await api("/links", "POST", {
+          url: $("#url").value.trim(),
+          label: $("#label").value.trim() || null
+        });
+        $("#url").value = "";
+        $("#label").value = "";
+        $("#det").hidden = true;
+        await refresh(true);
+        await select(result.id);
+        toast(result.duplicate ? "That sleeve was already in the crate." : "Sleeve added to the crate.");
+      } catch (error) {
+        message(error.message, true);
+      } finally {
+        button.disabled = false;
+      }
+    });
+
+    $("#url").addEventListener("input", () => {
+      const platform = detect($("#url").value.trim());
+      $("#det").hidden = !platform;
+      $("#det").textContent = platform ? PLAT[platform].name : "";
+    });
+
+    $("#search").addEventListener("input", renderCrate);
+    $("#platformFilter").addEventListener("change", renderCrate);
+    $("#sort").addEventListener("change", renderCrate);
+    $("#read").onclick = () => start("sync");
+    $("#press").onclick = () => start("download");
+    $("#cancel").onclick = () => start("cancel");
+
+    $("#rename").onclick = () => {
+      const link = links.find((item) => item.id === selected);
+      if (!link) return;
+      $("#renameInput").value = link.label;
+      $("#renameDialog").showModal();
+      $("#renameInput").select();
+    };
+    $("#renameForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const label = $("#renameInput").value.trim();
+      if (!label) return;
+      try {
+        await api(`/links/${selected}`, "PATCH", { label });
+        $("#renameDialog").close();
+        await refresh(true);
+        toast("Sleeve renamed.");
+      } catch (error) {
+        message(error.message, true);
+      }
+    });
+
+    $("#remove").onclick = () => {
+      if (selected) $("#removeDialog").showModal();
+    };
+    $("#confirmRemove").onclick = async () => {
+      try {
+        await api(`/links/${selected}`, "DELETE");
+        $("#removeDialog").close();
+        selected = null;
+        localStorage.removeItem("crate-selected");
+        tracks = [];
+        lastTrackSig = "";
+        await refresh(true);
+        toast("Sleeve removed.");
+      } catch (error) {
+        $("#removeDialog").close();
+        message(error.message, true);
+      }
+    };
+
+    document.querySelectorAll("[data-close]").forEach((button) => {
+      button.onclick = () => document.getElementById(button.dataset.close).close();
+    });
+
+    $("#open").onclick = async () => {
+      try {
+        await api("/open", "POST");
+        toast("Music folder opened.");
+      } catch (error) {
+        message(error.message, true);
+      }
+    };
+
+    async function loadConfig() {
+      try {
+        const config = await api("/config");
+        const spotify = $("#spotify");
+        spotify.textContent = config.spotify ?
+          "Spotify · API ready" : "Spotify · keys needed";
+        spotify.classList.toggle("ok", config.spotify);
+        spotify.classList.toggle("bad", !config.spotify);
+        setConnection(true);
+      } catch {
+        setConnection(false);
+      }
+    }
+
+    async function poll() {
+      const ok = await refresh(false, true);
+      const active = links.some(busy);
+      clearTimeout(pollTimer);
+      pollTimer = setTimeout(poll, ok && active ? 1100 : ok ? 4500 : 4000);
+    }
+
+    const storedSelection = Number(localStorage.getItem("crate-selected"));
+    if (Number.isInteger(storedSelection) && storedSelection > 0) {
+      selected = storedSelection;
+    }
+    loadConfig();
+    refresh(true).then(() => {
+      if (selected) {
+        const link = links.find((item) => item.id === selected);
+        if (link) renderDeck();
+      }
+    });
+    poll();
+  </script>
+</body>
+</html>
